@@ -1,0 +1,149 @@
+# LIO-AL00 One-Click Root Toolkit
+
+> **HUAWEI Mate 30 Pro 4G (LIO-AL00) · HarmonyOS 4.2.0.136 · Linux 5.10.43 · aarch64**
+> 基于 [CVE-2026-43499](https://github.com/Linuxoid-cn/CVE-2026-43499-Poc-Analysis) 的内核提权适配 + Magisk live 安装
+
+<p align="center">
+  <b>一键提权 · uid=0 · Magisk · Zygisk · LSPosed</b>
+</p>
+
+---
+
+## 这是什么
+
+给 **华为 Mate 30 Pro 4G（LIO-AL00）** 做的一套完整 root 工具链：
+
+- **一键提权到 uid=0**（内核漏洞利用，无需解锁 bootloader、不需要 root 权限起手）
+- **自动安装 Magisk 31.1**（live 安装到 tmpfs，不改 boot.img、不写系统分区）
+- **Zygisk + LSPosed 可用**（LSPosed 2.2.x 已验证，且它自带 **Miuix** 界面风格）
+- **拖拽式模块安装器**（把模块 zip 拖进 CMD 窗口即可）
+- **软重启**（只重启框架，Magisk live 安装不丢）
+
+全程只用普通 `adb shell`，**不需要 `adb root`**。
+
+## 设备与系统（适配基线）
+
+| 项 | 值 |
+|---|---|
+| 机型 | HUAWEI Mate 30 Pro 4G（**LIO-AL00**） |
+| SoC | Kirin 990 5G（arm64） |
+| 系统 | HarmonyOS 4.2.0.136（Android API 31） |
+| 内核 | **Linux 5.10.43** aarch64 |
+| 构建主机 | Windows 10/11 + adb |
+| 需要 | 已解锁屏幕、已开 USB 调试 |
+| **不需要** | root、解锁 bootloader、TWRP |
+
+> 其他 Kirin 990 / 5.10.43 机型（如 WLZ-AN00 Nova6）偏移不同，**未适配**，请勿直接使用。
+
+## 使用（三步）
+
+```
+1) 一键root.bat        → 提权 + 装 Magisk（自动重试，日志在 logs\oneclick_*.log）
+2) 模块加载器.bat      → 拖入模块 zip 安装（输入 1 继续 / 0 退出并软重启）
+3) soft_reboot.bat     → 装完模块后软重启（Magisk 不会丢）
+```
+
+辅助脚本：
+
+| 脚本 | 作用 |
+|---|---|
+| `00_check.bat` | 查看设备/root/Magisk/Zygisk/模块状态 |
+| `10_root.bat <命令>` | 以 root 执行一条命令，例如 `10_root.bat id` |
+
+### 成功判据
+
+```
+adb shell su -c id
+# uid=0(root) gid=0(root) groups=0(root),1000(system),2000(shell)
+
+adb shell /debug_ramdisk/magisk -v
+# 31.1:MAGISK:R
+```
+
+## 实机验证状态
+
+| 功能 | 状态 | 证据 |
+|---|---|---|
+| 内核提权 uid=0 | ✅ | `hvc3: redirect live` + `exploit completed` + `su -c id` = uid=0 |
+| SELinux permissive | ✅ | 提权后 `mount -t tmpfs` 成功（enforcing 下会被拒） |
+| Magisk 31.1 live 安装 | ✅ | `magiskd` 运行、`magisk -v` = `31.1:MAGISK:R` |
+| Magisk su + 管理器授权 | ✅ | `su -c id` = uid=0，policies 表 `uid=2000/10120 policy=2` |
+| Zygisk | ✅ | 管理器显示「已启用」、`zygisk` 引擎初始化 |
+| LSPosed 2.2.1/2.2.2 | ✅ | `lspd` 运行、`/data/adb/lspd` 完整、管理器 UI 正常 |
+| 软重启保 Magisk | ✅ | 软重启前后内核 uptime 持续增长、magiskd pid 不变 |
+| 长期稳定 | ✅ | 提权 + Magisk + KSU 模块同时在线 **连续 6.8 小时** |
+
+## 已知限制
+
+1. **重启后失效**：Magisk 是 live 安装（tmpfs），每次开机需重跑 `一键root.bat`。管理器 APK、`/data/adb/magisk`、模块文件会保留。
+2. **KernelSU 不可用**（已完整验证）：
+   - 本机内核 **无 `CONFIG_KPROBES`**，SukiSU/KernelSU-Next 官方 LKM 依赖 kprobe → 加载失败；
+   - 手上的 `kernelsu_lio.ko`（LSM 版）能加载但 **uapi 协议与任何可用 ksud 都不匹配**（`KernelSU version: 0`，feature 全 `NOT_SUPPORTED`）；
+   - 要在华为上用 KSU 只能拿源码改成 **LSM hook 模式**自行编译。
+3. **`magiskpolicy --live` 被跳过**：本方案把 `selinux_state.policy` 指向伪造 policydb，与它冲突（会让 init SIGSEGV）。跳过不影响 `su`/管理器/Zygisk/LSPosed。
+4. **exploit 成功率非 100%**：单轮约 30~50%，脚本默认重启重试 3 轮。设备连续失败后需冷却 10-15 分钟。
+5. **exploit 可能让 adbd 断开**（设备本身不重启）：脚本会自动 `adb kill-server` + `start-server` 重连。
+
+## 工作原理（简述）
+
+```
+1) KernelSnitch 侧信道泄漏 KASLR slide + 一个 order-3 mm_struct 页
+2) exp64 子进程用 futex/PI 链的 rb_erase 副作用完成一次 8 字节写
+   -> ashmem_misc.fops := fake_fops（payload 页里的伪造函数表）
+3) 打开 ashmem 得到 configfs 任意读写通道（16MB 块寻址）
+4) fk3: fork+unshare(CLONE_NEWUSER) 造 cred，父进程改成 uid=0/全 caps/user_ns=init
+5) hvc3: 伪造 selinux_policy（sidtab 用真的 + policydb 头副本 + permissive_map 全 1）
+   -> 全系统 permissive（getenforce 仍显示 Enforcing，属设计如此）
+6) relay 常驻 + 部署 hu 客户端 -> 任意进程 `hu -c/-f` 即以 root 执行
+7) 借这个 root 跑 Magisk 官方 scripts/avd_setup.sh（live 安装）
+8) Zygisk: 关键是在 magiskd **首次启动前**把 zygisk 写进 settings，否则引擎永不初始化
+```
+
+## 目录结构
+
+```
+.
+├── repro/                    复现包（脚本 + 二进制 + 文档）
+│   ├── 一键root.bat          提权 + Magisk（主入口）
+│   ├── 模块加载器.bat        拖拽安装模块
+│   ├── soft_reboot.bat       软重启
+│   ├── 00_check.bat          状态检查
+│   ├── 10_root.bat           root 命令
+│   ├── bin/                  payload（exploit / hu / Magisk payload / APK）
+│   ├── src/                  可复用源码（hu.c / load_ko_lio.c）
+│   ├── ENV.md                环境变量总表
+│   ├── HU_PROTOCOL.md        root 通道协议 + Python/Node 客户端示例
+│   └── VERIFIED.md           逐项验证记录
+├── lion-port/                移植工程源码（C）
+│   ├── src/targets/LIO-AL00/ 目标偏移与实现
+│   └── build_all.bat         构建脚本（需 Android NDK）
+└── docs/                     踩坑总记录等
+```
+
+## 从源码构建
+
+需要 **Android NDK r29**（`clang --target=aarch64-linux-android31`，注意新版 NDK 没有 `*-clang` wrapper）：
+
+```bat
+cd lion-port
+build_all.bat
+:: 产物: build\LIO-AL00\bin\{cve-2026-43499, cve-exp64, hu}
+```
+
+## 免责声明
+
+> 本项目**仅用于安全研究、漏洞分析与自有设备的学习测试**。
+> 未经授权对他人设备实施提权、入侵或破坏可能违反法律法规，后果自负。
+> 作者不对任何滥用或由此产生的损失负责。使用前请确认你拥有该设备的合法处置权。
+
+## 致谢
+
+- [IonStack-HW](https://github.com/qwe28256/IonStack-HW) —— DAC+MAC 全放行框架（本移植的上游）
+- [Linuxoid-cn/CVE-2026-43499-Poc-Analysis](https://github.com/Linuxoid-cn/CVE-2026-43499-Poc-Analysis) 等公开分析
+- [topjohnwu/Magisk](https://github.com/topjohnwu/Magisk) —— live 安装脚本源自官方 `scripts/avd_setup.sh`
+- [woshimaniubi8/CVE-2026-43499-root-KernelSU](https://github.com/woshimaniubi8/CVE-2026-43499-root-KernelSU) —— 内嵌 ksud 思路（本项目据此确认了 KSU 的不可行性）
+- [LSPosed](https://github.com/LSPosed/LSPosed)
+
+## License
+
+**GPL-3.0**（因为分发了 Magisk 的二进制组件，必须沿用 GPL-3.0）。详见 [LICENSE](LICENSE)。
