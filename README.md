@@ -138,11 +138,30 @@ build_all.bat
 
 ## 致谢
 
-- [IonStack-HW](https://github.com/qwe28256/IonStack-HW) —— DAC+MAC 全放行框架（本移植的上游）
-- [Linuxoid-cn/CVE-2026-43499-Poc-Analysis](https://github.com/Linuxoid-cn/CVE-2026-43499-Poc-Analysis) 等公开分析
-- [topjohnwu/Magisk](https://github.com/topjohnwu/Magisk) —— live 安装脚本源自官方 `scripts/avd_setup.sh`
-- [woshimaniubi8/CVE-2026-43499-root-KernelSU](https://github.com/woshimaniubi8/CVE-2026-43499-root-KernelSU) —— 内嵌 ksud 思路（本项目据此确认了 KSU 的不可行性）
-- [LSPosed](https://github.com/LSPosed/LSPosed)
+### 上游框架与漏洞分析
+
+| 项目 / 作者 | 贡献 |
+|---|---|
+| **[IonStack-HW](https://github.com/qwe28256/IonStack-HW)**（qwe28256） | DAC + MAC 全放行框架，**本移植的直接上游**。整个 exploit 链路（KernelSnitch → exp64 写原语 → configfs 任意读写 → fk3 cred 接管 → hvc3 SELinux 伪装 → relay/hu）都源于此 |
+| **[Linuxoid-cn/CVE-2026-43499-Poc-Analysis](https://github.com/Linuxoid-cn/CVE-2026-43499-Poc-Analysis)** | 漏洞公开分析与 PoC |
+| **[x-spy/CVE-2026-43499-popsicle](https://github.com/x-spy/CVE-2026-43499-popsicle)** | 同漏洞的另一套适配实现，提供交叉参考 |
+| **[Colorful-glassblock/duchamp-root](https://github.com/Colorful-glassblock/duchamp-root)** | 同漏洞的另一套适配实现 |
+| **[woshimaniubi8/CVE-2026-43499-root-KernelSU](https://github.com/woshimaniubi8/CVE-2026-43499-root-KernelSU)** | 内嵌 ksud 的 KernelSU 集成思路。本项目据此完整验证了 **KSU 在 LIO-AL00 上不可行**（缺 CONFIG_KPROBES + uapi 不匹配），避免后来者重复踩坑 |
+
+### 管理器与组件
+
+| 项目 / 作者 | 贡献 |
+|---|---|
+| **[topjohnwu/Magisk](https://github.com/topjohnwu/Magisk)**（John Wu） | `magisk-43499-device.sh` 移植自官方 v31.1 的 `scripts/avd_setup.sh`；本项目分发其 arm64 二进制与管理器 APK |
+| **xinran** | 提供 `magisk-43499-device.sh`（Magisk live 安装脚本的 43499 移植版），让「已有 root 的调试机」能临时装上 Magisk |
+| **[Hagisk](https://github.com/)** | Magisk 派生管理器，本项目早前探索过这条路 |
+| **[LSPosed](https://github.com/LSPosed/LSPosed)** 团队 | 提供 Zygisk 框架实现（自带 Miuix 界面风格） |
+
+### 其它
+
+- Android NDK / LLVM 工具链
+- 华为 HarmonyOS 4.2.0.136 固件（研究目标）
+- 以及所有在本项目踩坑过程中提供思路与反馈的朋友
 
 ## License
 
