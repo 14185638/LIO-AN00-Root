@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul 2>&1
-title 软重启 - LIO-AL00
+title 软重启 - LIO-AN00
 cd /d "%~dp0"
 
 set "ADB=%USERPROFILE%\adb\adb.exe"

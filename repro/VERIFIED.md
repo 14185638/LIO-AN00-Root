@@ -1,5 +1,36 @@
 # 验证记录 (VERIFIED)
 
+## 0. LIO-AN00（Mate 30 Pro 5G）— 2026-12-02 ✅
+
+> 设备：LIO-AN00（序列号已脱敏）· HarmonyOS 4.2.0.136 · Linux 5.10.43（构建 `Tue Sep 30 15:31:36 CST 2025`）
+> 偏移来源：4.2.0.136 固件 `update_full_base.zip` → `BOOT.img` → arm64 Image →
+> vmlinux-to-elf（206,417 符号），并用真机 trace 交叉验证（见 `../docs/AN00-适配分析.md`）
+
+| 功能 | 判据 | 结果 |
+|---|---|---|
+| KASLR 泄漏 | `slide-kaslr-ok base=0x…` | ✅ |
+| 内核提权 uid=0 | `hvc3: redirect live (nprim=3816)` + `root=1` + `exploit completed` | ✅ |
+| SELinux 行为层 permissive | `mount -t tmpfs` = `MOUNT_OK` | ✅ |
+| root shell（relay） | `hu -c id` → `uid=0(root)`、`CapEff=000001ffffffffff` | ✅ |
+| Magisk 31.1 live 安装 | `magisk -v` = `31.1:MAGISK:R`、`magiskd` 运行 | ✅ |
+| Magisk `su` | `su -c id` → `uid=0(root)` | ✅ |
+| 短期稳定性 | 45s 浸泡：uptime 正常增长、`system_server` PID 不变、`su` 持续可用 | ✅ |
+| Zygisk | 开启后 magiskd 注入 zygote 会卡死整机 | ❌ 保持关闭 |
+| Magisk 管理器 | 曾因 `zygisk=1` 残留卡死；残留已清，未复测 | ⚠️ 未复测 |
+
+**5G 专属注意事项**
+
+- `magisk.db` 里 `zygisk` 必须为 0（残留 1 会导致 magiskd 启动时卡死整机，实测两次）；
+- 安装脚本会把 `sys.boot_completed` 置 0 来模拟开机，已补 `setprop sys.boot_completed 1`；
+- `magisk --stop` 会卸载 `/debug_ramdisk` 的 tmpfs，直接把 live 安装毁掉，别用它来重启 daemon。
+
+---
+
+## 一、LIO-AL00（Mate 30 Pro 4G）— 2026-11-29 历史记录
+
+> ⚠️ 以下是 **4G 机型（LIO-AL00）** 的历史验证记录：偏移与 5G **不通用**，
+> 仅作为移植方法与排障经验保留。
+
 > 记录时间：2026-11-29 13:00　设备：LIO-AL00（序列号已脱敏）
 > 说明：本文件区分「真机实测通过」与「仅静态/逻辑校验」，避免误信。
 

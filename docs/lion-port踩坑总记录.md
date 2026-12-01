@@ -1,5 +1,7 @@
 # lion-port 移植 & LIO-AL00 提权踩坑总记录
 
+> ⚠️ 本文主体是 **LIO-AL00（4G）阶段**的踩坑记录；5G（LIO-AN00）的适配与证据见 [`AN00-适配分析.md`](AN00-适配分析.md)。
+
 > 记录范围：2026-11-28 ~ 11-29，IonStack-HW（WLZ-AN00）→ LIO-AL00 移植全过程
 > 目标设备：HUAWEI LIO-AL00（Mate30 Pro，麒麟 990 5G），HarmonyOS 4.2.0.136，内核 5.10.43
 > 参照工程：IonStack-HW（作者 qwe28256，WLZ-AN00 同芯片），配套管理器 Hagisk

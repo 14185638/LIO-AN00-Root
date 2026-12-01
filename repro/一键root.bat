@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul 2>&1
 setlocal enabledelayedexpansion
-title 一键 root + Magisk - LIO-AL00
+title 一键 root + Magisk - LIO-AN00
 cd /d "%~dp0"
 
 set "ADB=%USERPROFILE%\adb\adb.exe"
@@ -21,7 +21,7 @@ set "LOG=%LOGDIR%\oneclick_%RANDOM%%RANDOM%.log"
 > "%LOG%" echo [oneclick] %DATE% %TIME%  ROUNDS=%ROUNDS% MOD=%MODZIP%
 
 call :say "============================================================"
-call :say "        一键 root + Magisk   LIO-AL00 / CVE-2026-43499"
+call :say "        一键 root + Magisk   LIO-AN00 / CVE-2026-43499"
 call :say "============================================================"
 call :say "  提权重试轮数: %ROUNDS%"
 call :say "  日志文件: %LOG%"

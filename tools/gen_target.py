@@ -15,7 +15,7 @@ gen_target.py — 从内核符号表生成 target.h 的符号偏移。
 用法：
   python3 tools/gen_target.py \\
       --symbols kallsyms.txt \\
-      --template lion-port/src/targets/LIO-AL00/target.h \\
+      --template lion-port/src/targets/LIO-AN00/target.h \\
       --out lion-port/src/targets/LIO-XXX/target.h \\
       --label lio_xxx_kirin990_v5.10-43 \\
       --fingerprint "VENDOR/LIO-XXX/HWLIO:12/.../104.2.0.136C00:user/release-keys"

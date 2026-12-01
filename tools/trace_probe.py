@@ -240,7 +240,7 @@ def capture(duration, out_path, keep_buffer=False):
 # --------------------------------------------------------------------------- #
 DEFAULT_SYMS_FROM = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
-    "..", "lion-port", "src", "targets", "LIO-AL00", "slide.c",
+    "..", "lion-port", "src", "targets", "LIO-AN00", "slide.c",
 )
 
 

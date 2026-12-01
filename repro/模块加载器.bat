@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul 2>&1
-title Magisk 模块加载器  LIO-AL00
+title Magisk 模块加载器  LIO-AN00
 cd /d "%~dp0"
 
 set "ADB=%USERPROFILE%\adb\adb.exe"
@@ -11,7 +11,7 @@ set "TMPF=%TEMP%\repro_mod.txt"
 :MAIN
 cls
 echo ============================================================
-echo          Magisk 模块加载器   LIO-AL00 / CVE-2026-43499
+echo          Magisk 模块加载器   LIO-AN00 / CVE-2026-43499
 echo ============================================================
 echo.
 echo  检查设备...

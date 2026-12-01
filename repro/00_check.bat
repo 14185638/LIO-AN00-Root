@@ -1,12 +1,12 @@
 @echo off
 chcp 65001 >nul 2>&1
-title 环境检查 - LIO-AL00
+title 环境检查 - LIO-AN00
 cd /d "%~dp0"
 set "ADB=%USERPROFILE%\adb\adb.exe"
 if not exist "%ADB%" set "ADB=adb"
 
 echo ============================================================
-echo        环境检查   LIO-AL00 / CVE-2026-43499
+echo        环境检查   LIO-AN00 / CVE-2026-43499
 echo ============================================================
 echo.
 echo   adb: %ADB%
