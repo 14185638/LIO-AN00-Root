@@ -2,7 +2,7 @@
 chcp 65001 >nul 2>&1
 title root 命令 - LIO-AL00
 cd /d "%~dp0"
-set "ADB=C:\Users\Administrator\adb\adb.exe"
+set "ADB=%USERPROFILE%\adb\adb.exe"
 if not exist "%ADB%" set "ADB=adb"
 
 if "%~1"=="" goto USAGE

@@ -3,7 +3,7 @@ chcp 65001 >nul 2>&1
 title Magisk 模块加载器  LIO-AL00
 cd /d "%~dp0"
 
-set "ADB=C:\Users\Administrator\adb\adb.exe"
+set "ADB=%USERPROFILE%\adb\adb.exe"
 if not exist "%ADB%" set "ADB=adb"
 set "RDIR=/data/local/tmp/repro_module_install"
 set "TMPF=%TEMP%\repro_mod.txt"

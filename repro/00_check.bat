@@ -2,7 +2,7 @@
 chcp 65001 >nul 2>&1
 title 环境检查 - LIO-AL00
 cd /d "%~dp0"
-set "ADB=C:\Users\Administrator\adb\adb.exe"
+set "ADB=%USERPROFILE%\adb\adb.exe"
 if not exist "%ADB%" set "ADB=adb"
 
 echo ============================================================

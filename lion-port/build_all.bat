@@ -2,9 +2,12 @@
 REM lion-port / LIO-AL00 一键构建（错误可检测版）
 setlocal
 cd /d "%~dp0"
-set CLANG=E:\android-ndk-r29\toolchains\llvm\prebuilt\windows-x86_64\bin\clang.exe
-set SYSROOT=E:\android-ndk-r29\toolchains\llvm\prebuilt\windows-x86_64\sysroot
-set RESDIR=E:\android-ndk-r29\toolchains\llvm\prebuilt\windows-x86_64\lib\clang\21
+rem 需要 Android NDK（NDK r27+/r29）。可用环境变量 ANDROID_NDK_HOME 指定。
+if not defined ANDROID_NDK_HOME set "ANDROID_NDK_HOME=C:\android-ndk"
+set "NDK=%ANDROID_NDK_HOME%\toolchains\llvm\prebuilt\windows-x86_64"
+set "CLANG=%NDK%\bin\clang.exe"
+set "SYSROOT=%NDK%\sysroot"
+set "RESDIR=%NDK%\lib\clang\21"
 set TGT=aarch64-linux-android35
 set OUT=build\LIO-AL00\bin
 if not exist %OUT% mkdir %OUT%

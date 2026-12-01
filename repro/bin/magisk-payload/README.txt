@@ -1,6 +1,6 @@
 Magisk live-install payload (Magisk v31.1, arm64-v8a only).
 
-来源: C:\Users\Administrator\Desktop\xinran  (Magisk 官方 avd_setup.sh 的 43499 移植版)
+来源: <上游发布目录>  (Magisk 官方 avd_setup.sh 的 43499 移植版)
 上游: https://github.com/topjohnwu/Magisk/blob/v31.1/scripts/avd_setup.sh
 
 arm64-v8a/ = magisk, magisk32, magiskboot, magiskinit, magiskpolicy, busybox

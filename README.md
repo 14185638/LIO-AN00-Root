@@ -1,6 +1,6 @@
-# LIO-AL00 One-Click Root Toolkit
+# LIO-AL00 / LIO-AN00 One-Click Root Toolkit
 
-> **HUAWEI Mate 30 Pro 4G (LIO-AL00) · HarmonyOS 4.2.0.136 · Linux 5.10.43 · aarch64**
+> **HUAWEI Mate 30 Pro 4G (LIO-AL00) / 5G (LIO-AN00) · HarmonyOS 4.2.0.136 · Linux 5.10.43 · aarch64**
 > 基于 [CVE-2026-43499](https://github.com/Linuxoid-cn/CVE-2026-43499-Poc-Analysis) 的内核提权适配 + Magisk live 安装
 
 <p align="center">
@@ -35,12 +35,36 @@
 
 > 其他 Kirin 990 / 5.10.43 机型（如 WLZ-AN00 Nova6）偏移不同，**未适配**，请勿直接使用。
 
+## LIO-AN00（Mate 30 Pro 5G）适配
+
+**已适配并真机验证。** 5G 机型**不要**用 `repro/` 里的 4G
+二进制，改用 `lion-port/build/LIO-AN00/bin/` 或 `bash repro/linux/oneclick_an00.sh`。
+
+| 项 | LIO-AN00 |
+|---|---|
+| 系统 / 内核 | HarmonyOS 4.2.0.136 / Linux 5.10.43，构建 `Tue Sep 30 15:31:36 CST 2025`（**另一个 build**） |
+| 已实测 | KASLR → uid=0 → SELinux permissive（`mount -t tmpfs` 成功）→ Magisk 31.1 → `su -c id` = uid=0 |
+| 关键差异 | `ashmem_misc.fops` +0x640、`ashmem_fops`、`selinux_state` +0x20、`init_cred` +0x8、`worker_thread` −0x30、`rt_mutex_waiter` 厂商字段（prio 0x48 / deadline 0x50）、`P0_PHYS_OFFSET=0`、`P0_KERNEL_PHYS_LOAD=0x80000` |
+| 文档 | [`docs/AN00-适配分析.md`](docs/AN00-适配分析.md)、[`lion-port/src/targets/LIO-AN00/README.md`](lion-port/src/targets/LIO-AN00/README.md) |
+
+**Zygisk 在 5G 上必须保持关闭**：`/data/adb/magisk.db` 里若残留 `zygisk=1`，
+magiskd 每次启动都会去注入 zygote，在 fake-policydb 环境下会把整机卡死（实测两次）。
+装完 Magisk 后确认 `magisk --sqlite "SELECT * FROM settings"` 是 `zygisk|0`。
+
+
 ## 使用（三步）
 
 ```
 1) 一键root.bat        → 提权 + 装 Magisk（自动重试，日志在 logs\oneclick_*.log）
 2) 模块加载器.bat      → 拖入模块 zip 安装（输入 1 继续 / 0 退出并软重启）
 3) soft_reboot.bat     → 装完模块后软重启（Magisk 不会丢）
+```
+
+Linux（推荐 5G 用）：
+
+```bash
+adb push lion-port/build/LIO-AN00/bin/cve-2026-43499 /data/local/tmp/cve.so   # 4G 换成 LIO-AL00
+bash repro/linux/oneclick_an00.sh 3    # 提权 + Magisk（失败自动重启重试）
 ```
 
 辅助脚本：
@@ -111,13 +135,19 @@ adb shell /debug_ramdisk/magisk -v
 │   ├── 10_root.bat           root 命令
 │   ├── bin/                  payload（exploit / hu / Magisk payload / APK）
 │   ├── src/                  可复用源码（hu.c / load_ko_lio.c）
+│   ├── linux/                Linux 版脚本（oneclick_an00.sh 等）
 │   ├── ENV.md                环境变量总表
 │   ├── HU_PROTOCOL.md        root 通道协议 + Python/Node 客户端示例
 │   └── VERIFIED.md           逐项验证记录
 ├── lion-port/                移植工程源码（C）
-│   ├── src/targets/LIO-AL00/ 目标偏移与实现
-│   └── build_all.bat         构建脚本（需 Android NDK）
-└── docs/                     踩坑总记录等
+│   ├── src/targets/LIO-AL00/ 4G 目标（偏移与实现）
+│   ├── src/targets/LIO-AN00/ 5G 目标（偏移由固件镜像推导）
+│   ├── build_all.bat         Windows 构建（需 Android NDK）
+│   └── Makefile              Linux 构建：make PROJECT=LIO-AN00
+├── tools/                    移植工具
+│   ├── trace_probe.py        tracefs 采集 + 符号表校验（零写入判定偏移是否匹配）
+│   └── gen_target.py         从 kallsyms/vmlinux 生成 target.h 的符号偏移
+└── docs/                     踩坑总记录 / AN00 适配分析等
 ```
 
 ## 从源码构建

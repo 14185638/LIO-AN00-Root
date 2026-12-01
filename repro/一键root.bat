@@ -4,7 +4,7 @@ setlocal enabledelayedexpansion
 title 一键 root + Magisk - LIO-AL00
 cd /d "%~dp0"
 
-set "ADB=C:\Users\Administrator\adb\adb.exe"
+set "ADB=%USERPROFILE%\adb\adb.exe"
 if not exist "%ADB%" set "ADB=adb"
 set "ROUNDS=3"
 if not "%~1"=="" set "ROUNDS=%~1"

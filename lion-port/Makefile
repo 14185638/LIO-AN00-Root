@@ -1,5 +1,7 @@
 API ?= 35
-PROJECT ?= WLZ-AN00
+# Upstream shipped targets no longer exist in this tree; default to the
+# toolkit's own target so a bare `make` does not abort on project resolution.
+PROJECT ?= LIO-AL00
 PROJECT_SUFFIX := $(if $(USE_BUILDROOT),-qemu,)
 OUTDIR ?= build/$(PROJECT)$(PROJECT_SUFFIX)/bin
 
@@ -125,7 +127,9 @@ HOST_CC64 ?= aarch64-linux-android$(API64)-clang
 # Some bionic loaders (Kirin 990 / HarmonyOS 4 Android-12 compat layer)
 # SIGSEGV before main() on -static-pie executables — plain -static works.
 # Standard Android targets keep static-pie. Override: EXP_NOSTATICPIE=0/1.
-EXP_NOSTATICPIE ?= $(if $(filter WLZ-AN00,$(PROJECT)),1,)
+# Kirin 990 / HarmonyOS-4 targets all hit the bionic static-pie loader bug;
+# the shipping Windows build_all.bat always used plain -static as well.
+EXP_NOSTATICPIE ?= $(if $(filter WLZ-AN00 LIO-AL00 LIO-AN00,$(PROJECT)),1,)
 ifeq ($(EXP_NOSTATICPIE),1)
   EXP_PIE_CFLAG := -fno-pie
   EXP_PIE_LFLAG := -static

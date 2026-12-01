@@ -46,7 +46,7 @@
 | 项 | 要求 |
 |---|---|
 | 主机 | Windows（PowerShell 脚本）或 macOS/Linux/WSL/Git-Bash（sh 脚本） |
-| adb | 能连上设备；默认找 `C:\Users\Administrator\adb\adb.exe`，否则用 PATH 里的 adb |
+| adb | 能连上设备；默认找 `%USERPROFILE%\adb\adb.exe`，否则用 PATH 里的 adb |
 | 设备 | 已解锁、adb 调试已开、**非 HarmonyOS NEXT**（需 4.x，内核 5.10.43） |
 | 设备状态 | **刚重启过的干净 boot 成功率最高**；连续失败时先冷却设备 10~15 分钟 |
 | 无需 | 不需要 root、不需要解锁 bootloader |

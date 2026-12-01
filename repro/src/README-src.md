@@ -12,7 +12,7 @@
 
 ```bash
 # Windows（NDK r29）
-"E:\android-ndk-r29\toolchains\llvm\prebuilt\windows-x86_64\bin\clang.exe" \
+"<NDK>\toolchains\llvm\prebuilt\windows-x86_64\bin\clang.exe" \
   --target=aarch64-linux-android31 -static -O2 -o hu hu.c
 
 # Linux / macOS（任意 aarch64 android clang 均可）

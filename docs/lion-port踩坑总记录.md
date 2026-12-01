@@ -70,7 +70,7 @@
 
 ### 1.5 NDK 里没有 `aarch64-linux-android31-clang.exe`
 - **现象**：照抄别的工程 → `is not recognized`
-- **实际**：`E:\android-ndk-r29` 的 prebuilt bin 下**只有 `clang.exe`**（新版 NDK 的 wrapper 被移除）。
+- **实际**：`<NDK>` 的 prebuilt bin 下**只有 `clang.exe`**（新版 NDK 的 wrapper 被移除）。
 - **修复**：`clang.exe --target=aarch64-linux-android31 ...`
 
 ### 1.6 PowerShell 调 clang：参数丢失、静默无输出

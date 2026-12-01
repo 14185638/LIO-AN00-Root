@@ -19,3 +19,18 @@ legacy_ps1/
 # 系统
 Thumbs.db
 desktop.ini
+
+# ---- 本地工作区（固件 / NDK / 反汇编产物 / 日志，绝不入库）----
+work/
+.venv/
+
+# 固件与内核镜像（体积大且涉及版权，不入库）
+*.img
+*.elf
+*.bin
+*.db
+
+# 第三方参考（本地对照用）
+work/upstream/
+__pycache__/
+*.pyc

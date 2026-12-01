@@ -1,6 +1,6 @@
 # 验证记录 (VERIFIED)
 
-> 记录时间：2026-11-29 13:00　设备：LIO-AL00（7HX0219925019155）
+> 记录时间：2026-11-29 13:00　设备：LIO-AL00（序列号已脱敏）
 > 说明：本文件区分「真机实测通过」与「仅静态/逻辑校验」，避免误信。
 
 ## 一、真机实测通过 ✅
@@ -43,11 +43,11 @@
 
 ```
 设备       : LIO-AL00 / HarmonyOS 4.2.0.136 / Linux 5.10.43 / aarch64
-adb serial : 7HX0219925019155
+adb serial : <redacted>
 稳定 boot  : uptime 24481s -> 24668s（6.8h）期间 root+KSU 全程可用
 当轮 slide : 0x2596c80000（已写入 logs/last_slide.txt）
-boot_id    : 78b874aa-e5ff-ffff-9ad9-43de676fa401
-             ^^ 注意 "e5ff-ffff" 是早前 boot_id oracle 调试留下的痕迹（无害，仅显示异常）
+boot_id    : <redacted>
+
 hu socket  : abstract unix "wlz_hu_v3"
 ko         : kernelsu 196608 0 - Live (OE)
 ```

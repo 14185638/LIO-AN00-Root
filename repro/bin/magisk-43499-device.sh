@@ -311,6 +311,11 @@ cmd_up() {
     sleep 2
     "$MAGISKTMP/magisk" --boot-complete
 
+    # 本脚本在 [6/7] 开头把 sys.boot_completed 置 0 来"模拟开机"，但华为的
+    # init 不会替我们改回来。留成 0 会让部分系统服务/App 认为系统还没起完
+    # （实测：文件管理器、Magisk 管理器行为异常）。这里显式恢复。
+    setprop sys.boot_completed 1 2>/dev/null
+
     # 复位 bootloop 计数，避免下次被判定为安全模式而禁用全部模块
     reset_bootloop
 

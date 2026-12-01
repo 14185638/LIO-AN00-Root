@@ -10,7 +10,7 @@
 
 | 变量 | 作用 | 默认 |
 |---|---|---|
-| `REPRO_ADB` | adb 可执行文件路径 | `C:\Users\Administrator\adb\adb.exe` 或 PATH 里的 adb |
+| `REPRO_ADB` | adb 可执行文件路径 | `%USERPROFILE%\adb\adb.exe` 或 PATH 里的 adb |
 | `REPRO_ROUNDS` | 最多重启重试轮数 | `3` |
 | `REPRO_NO_REBOOT` | `1` = 不重启（只对干净的同 boot 状态有效） | 未设 |
 | `REPRO_COOLDOWN` | 每轮之间冷却秒数（设备发热时用 600~900） | `0` |
