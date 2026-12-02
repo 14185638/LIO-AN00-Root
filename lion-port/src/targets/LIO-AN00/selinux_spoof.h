@@ -33,6 +33,7 @@
 #define SCR_PDB_OFF 0x008
 #define SCR_NODES_OFF 0x808
 #define SCR_TSEC_OFF 0xB40
+#define SCR_FOBJ_OFF 0xC00 /* 伪造 struct cred（0xa8 字节），到 0xca8 为止 */
 #define SCR_MAGIC_OFF 0xF00
 #define SCR_MAGIC 0x5343525F44425031ULL
 
