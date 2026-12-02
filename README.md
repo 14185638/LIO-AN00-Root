@@ -45,6 +45,23 @@ bash repro/linux/oneclick_an00.sh 3
 
 脚本会自己推送 payload、跑 exploit、检查判据、失败重启重试，成功后装 Magisk 并授权。
 
+### 备份字库（root 之后，可选但强烈建议）
+
+```bash
+# 关键分区：IMEI / 基带 / 设备身份 / 安全固件（约 0.5 GiB，1 分钟）
+bash repro/linux/backup_flash.sh critical
+
+# 全部物理分区，userdata 除外（约 9.7 GiB）
+bash repro/linux/backup_flash.sh all
+
+# 只看清单，不备份
+bash repro/linux/backup_flash.sh list
+```
+
+产物在 `work/flash_backup/LIO-AN00_<时间戳>/`，每个分区一个 `.img` +
+`manifest.tsv`（大小 / md5 / sha256）+ `README-恢复说明.txt`。
+详见 [docs/字库备份.md](docs/字库备份.md)。
+
 ### Windows
 
 | 脚本 | 作用 |
