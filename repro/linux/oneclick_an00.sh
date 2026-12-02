@@ -32,14 +32,48 @@ wait_boot() {
   return 1
 }
 
-reconnect() {
-  $ADB kill-server >/dev/null 2>&1
-  sleep 3
-  $ADB start-server >/dev/null 2>&1
-  sleep 2
+# 等 framework 真正可用（system_server 起来、package 服务在）。
+# sys.boot_completed=1 只说明 boot 阶段结束，重启后可能还要几十秒
+# 才有 package 服务；这段时间 adb install / pm 会失败。
+wait_framework() {
+  local i
+  for i in $(seq 1 30); do
+    $ADB shell service check package 2>/dev/null | grep -q "found" && return 0
+    sleep 3
+  done
+  return 1
 }
 
+reconnect() {
+  # ★ 2026-12-02: 不再 adb kill-server。
+  #   1) kill-server 会重建整个 adb 服务端，在容器/沙箱（看不到
+  #      /dev/bus/usb）里会把设备整个弄丢，只能手动恢复；
+  #   2) 它还会连带杀掉设备上 adbd 的进程组，把挂在 adbd 下的 holder
+  #      （stability keeper 等 holder 进程）一起干掉。
+  # adb reconnect 只重置当前 transport，效果够用。
+  $ADB reconnect >/dev/null 2>&1
+  sleep 2
+  local i
+  for i in $(seq 1 20); do
+    $ADB shell true >/dev/null 2>&1 && return 0
+    sleep 3
+  done
+  return 1
+}
+
+# 等 adb 就绪：刚开机 / USB 重新枚举 / 锁屏后 USB 调试被系统掐掉时，
+# 第一次 adb shell 常常拿不到设备，直接做型号检查会误报"不是 LIO-AN00"。
+for _w in $(seq 1 40); do
+  [ "$($ADB get-state 2>/dev/null | tr -d '\r')" = "device" ] && break
+  [ "$_w" = "1" ] && say "[i] 等待 adb 连接设备..."
+  sleep 3
+done
 model=$($ADB shell getprop ro.product.model 2>/dev/null | tr -d '\r')
+for _w in 1 2 3 4 5; do
+  [ -n "$model" ] && break
+  sleep 3
+  model=$($ADB shell getprop ro.product.model 2>/dev/null | tr -d '\r')
+done
 say "============================================================"
 say "  LIO-AN00 一键 root   设备=$model  轮数=$ROUNDS"
 say "  日志: $LOG"
@@ -106,6 +140,11 @@ fi
 # ---------- 阶段 2: Magisk live 安装 ----------
 say ""
 say "---------- 阶段2 安装 Magisk ----------"
+if ! wait_framework; then
+  say "  [!] package 服务还没就绪（framework 可能还在重启），再等 15s"
+  sleep 15
+  wait_framework || say "  [!] framework 仍未就绪，继续（管理器 APK 可能装不上）"
+fi
 PAY="$HERE/repro/bin/magisk-payload"
 $ADB push "$HERE/repro/bin/hu" /data/local/tmp/hu >/dev/null 2>&1
 $ADB shell "chmod 755 /data/local/tmp/hu" >/dev/null 2>&1
@@ -126,7 +165,10 @@ fi
 
 if ! $ADB shell pm list packages 2>/dev/null | grep -q com.topjohnwu.magisk; then
   say "  安装 Magisk 管理器..."
-  $ADB install -r -g "$HERE/repro/bin/Magisk-31.1.apk" >> "$LOG" 2>&1
+  if ! $ADB install -r -g "$HERE/repro/bin/Magisk-31.1.apk" >> "$LOG" 2>&1; then
+    say "  [!] 管理器安装失败（framework 未就绪时常见）；root / 命令行 su 不受影响"
+    say "      稍后可手动: adb install -r -g repro/bin/Magisk-31.1.apk"
+  fi
 fi
 MGRUID=$($ADB shell cmd package list packages -U com.topjohnwu.magisk 2>/dev/null |
   grep -oE "uid:[0-9]+" | cut -d: -f2)

@@ -135,7 +135,13 @@ cmd_up() {
         "$_up_old/magisk" --stop >/dev/null 2>&1
     fi
     "$RDIR/magisk" --stop >/dev/null 2>&1
-    stop
+    # 2026-12-02: 这里原来有 `stop`（stop 掉 init 的全部服务），是从 Magisk
+    # 官方 avd_setup.sh 抄来的模拟器流程。真机上它会把 zygote/system_server
+    # 一起停掉 -> adb 立刻失去 package/settings 服务（报
+    # "Can't find service: package" / "Cannot access system provider 'settings'"），
+    # 所有 App 被杀，系统要重启一遍 framework 才能恢复。
+    # 我们只是把二进制放进 /debug_ramdisk 的 tmpfs，不需要停服务，
+    # 所以这里只停 magiskd，不再碰 init 的服务。
     sleep 1
     # 只卸载我们自己上次挂的 tmpfs，别碰系统的 /debug_ramdisk
     [ -e /debug_ramdisk/.magisk ] && umount -l /debug_ramdisk 2>/dev/null
@@ -229,13 +235,10 @@ cmd_up() {
     ui "[4/7] 预初始化与 SELinux 规则"
     ############################################################
     # CVE-2026-43499 port: magiskd 只在「第一次启动」时读一次 settings 里的
-    # zygisk 开关；之后再写 sqlite 也不会重建 zygisk 引擎（实测：改完软重启
-    # 仍然 /debug_ramdisk/.magisk/zygisk 不存在、管理器显示禁用）。
-    # 所以必须在 magiskd 这轮首次启动之前就把 zygisk 预置为 1。
-    "$MAGISKTMP/magisk" --sqlite \
-        "INSERT OR REPLACE INTO settings (key,value) VALUES('zygisk',1)" \
-        >/dev/null 2>&1 \
-        && ui "    zygisk 已预置为 1（magiskd 首次启动即启用）"
+    # zygisk 开关；之后再写 sqlite 也不会重建 zygisk 引擎。
+    # ★ 2026-12-02：不要在这里写 sqlite —— 此时 magiskd 还没启动，
+    # `magisk --sqlite` 走的是 daemon，会静默失败（旧版“预置为 1”从来没生效过）。
+    # zygisk 的读写统一放到 [6/7] 「--service 之后」，那里 daemon 已经在跑。
     MAKEDEV=1 "$MAGISKTMP/magisk" --preinit-device 2>/dev/null \
         || warn "--preinit-device 失败（可能无影响）"
 
@@ -291,14 +294,17 @@ cmd_up() {
     ############################################################
     ui "[6/7] 模拟开机流程 (post-fs-data -> zygote -> service)"
     ############################################################
-    setprop sys.boot_completed 0 2>/dev/null
+    # 2026-12-02: 不再 setprop sys.boot_completed 0，也不再 stop/start。
+    # 真机上 stop+start 会把整个 framework 重启一遍（实测 zygote/system_server
+    # pid 全换、所有 App 被杀），那是模拟器的做法，真机不需要。
     if ! grep -q ' /cache ' /proc/mounts; then
         mount -t tmpfs -o mode=0755 tmpfs /cache 2>/dev/null
     fi
 
     "$MAGISKTMP/magisk" --post-fs-data || warn "post-fs-data 阶段报告错误"
 
-    start
+    # zygote 本来就在跑 -> 什么都不做；只有它真的没了才拉起（trap 里同款逻辑）
+    ensure_zygote
     _up_n=0
     while [ "$_up_n" -lt 30 ]; do
         have_zygote && break
@@ -311,9 +317,24 @@ cmd_up() {
     sleep 2
     "$MAGISKTMP/magisk" --boot-complete
 
-    # 本脚本在 [6/7] 开头把 sys.boot_completed 置 0 来"模拟开机"，但华为的
-    # init 不会替我们改回来。留成 0 会让部分系统服务/App 认为系统还没起完
-    # （实测：文件管理器、Magisk 管理器行为异常）。这里显式恢复。
+    # ★ 2026-12-02: zygisk 必须在 magiskd 启动后用 --sqlite 读写（见 [4/7] 注释）。
+    # LIO 上必须保持 0：zygisk=1 时 magiskd 会注入 zygote，在 fake-policydb
+    # 环境下把整机卡死（实测两次）。这里读回真值，必要时改 0 并如实告警。
+    _up_zg=$("$MAGISKTMP/magisk" --sqlite \
+        "SELECT value FROM settings WHERE key='zygisk'" 2>/dev/null | tr -dc '0-9')
+    if [ "$_up_zg" = "0" ]; then
+        ui "    zygisk = 0（已确认关闭）"
+    else
+        "$MAGISKTMP/magisk" --sqlite \
+            "INSERT OR REPLACE INTO settings (key,value) VALUES('zygisk',0)" \
+            >/dev/null 2>&1
+        _up_zg2=$("$MAGISKTMP/magisk" --sqlite \
+            "SELECT value FROM settings WHERE key='zygisk'" 2>/dev/null | tr -dc '0-9')
+        warn "zygisk 原为 ${_up_zg:-未知} -> 已置为 ${_up_zg2:-未知}（本次启动可能已注入，建议重启后重跑）"
+    fi
+
+    # 保底：确保 sys.boot_completed 是 1（旧版在 [6/7] 开头置 0 模拟开机，
+    # 忘记恢复会让部分系统服务/App 认为系统还没起完）。
     setprop sys.boot_completed 1 2>/dev/null
 
     # 复位 bootloop 计数，避免下次被判定为安全模式而禁用全部模块
@@ -436,12 +457,13 @@ cmd_stop() {
     if [ -n "$MAGISKTMP" ] && [ -x "$MAGISKTMP/magisk" ]; then
         "$MAGISKTMP/magisk" --stop >/dev/null 2>&1
     fi
-    stop
+    # 2026-12-02: 不再 stop/start 整个 init 服务集合（真机上会重启 framework、
+    # 杀光所有 App）。只卸载我们自己挂的 tmpfs 即可。
     sleep 1
     [ -e /debug_ramdisk/.magisk ] && umount -l /debug_ramdisk 2>/dev/null
     [ -e /sbin/.magisk ] && umount -l /sbin 2>/dev/null
-    start
-    ui "已停止 live Magisk，zygote 已重启（Magisk 相关挂载已卸载）"
+    ensure_zygote
+    ui "已停止 live Magisk（Magisk 相关挂载已卸载，zygote 未受影响）"
     ui "提示：/data/adb/magisk 与已安装模块仍在，需要清除见 clean"
 }
 

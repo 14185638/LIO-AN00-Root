@@ -98,10 +98,9 @@ findstr /c:"leak failed" /c:"cfi stage failed" "%OUTF%" 2>nul | findstr /v /c:"e
 if %ROUND% GEQ %ROUNDS% goto FAIL
 call :say "  重启设备重试..."
 rem exploit 可能让 adbd 断开，先重连再 reboot
-%ADB% kill-server >nul 2>&1
+rem 2026-12-02: 不再 kill-server/start-server：会重建整个 adb 服务端，某些环境下会丢掉设备
+%ADB% reconnect >nul 2>&1
 ping -n 3 127.0.0.1 >nul
-%ADB% start-server >nul 2>&1
-ping -n 2 127.0.0.1 >nul
 %ADB% reboot <nul >> "%LOG%" 2>&1
 ping -n 26 127.0.0.1 >nul
 :WAITBOOT2
