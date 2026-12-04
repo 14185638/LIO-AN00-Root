@@ -3,8 +3,6 @@ logs/
 *.log
 
 # 构建产物
-build/
-*.o
 *.so.tmp
 
 # 编辑器

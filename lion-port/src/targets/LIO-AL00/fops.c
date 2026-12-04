@@ -7,6 +7,7 @@
 #include "exp64/payload.h"
 #include <poll.h>
 #include <dirent.h>
+#include <stdarg.h>
 #include <sys/ioctl.h>
 #include <sys/un.h>
 #include <grp.h>
